@@ -1,0 +1,21 @@
+name: PlainAge checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash tests/check.sh
+      - name: Compile preview with disposable signing key
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export KS="$RUNNER_TEMP/test.p12" PASS="$(openssl rand -hex 20)"
+          keytool -genkeypair -alias ci -dname CN=Test -keystore "$KS" -storepass:env PASS -keyalg RSA -validity 1
+          bash build.sh
